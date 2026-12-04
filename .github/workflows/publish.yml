@@ -1,42 +1,85 @@
 name: brew pr-pull
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - labeled
+  repository_dispatch:
+    types: [okf-bottles-ready]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Labeled pull request number
+        required: true
+        type: string
+
+concurrency:
+  group: tap-publication-${{ github.event.client_payload.number || github.event.pull_request.number || inputs.pull_request }}
+  cancel-in-progress: false
 
 jobs:
   pr-pull:
-    if: contains(github.event.pull_request.labels.*.name, 'pr-pull')
-    runs-on: ubuntu-22.04
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'repository_dispatch' && github.actor == 'x-repo-auth[bot]') ||
+      (github.event.label.name == 'pr-pull' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
     permissions:
       actions: read
       checks: read
       contents: write
       issues: read
       pull-requests: write
+    env:
+      PULL_REQUEST: ${{ inputs.pull_request || github.event.client_payload.number || github.event.pull_request.number }}
+      EXPECTED_HEAD: ${{ github.event.client_payload.head }}
+      RELEASE_VERSION: ${{ github.event.client_payload.version }}
     steps:
+      - name: Verify publication request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [[ "$PULL_REQUEST" =~ ^[1-9][0-9]*$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == repository_dispatch ]]; then
+            [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            eligible=$(gh pr view "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --json state,author,headRefOid,headRefName,headRepositoryOwner,baseRefName,files \
+              --jq '.state == "OPEN" and .author.login == "app/x-repo-auth" and .headRefOid == env.EXPECTED_HEAD and .headRefName == ("okf/v" + env.RELEASE_VERSION) and .headRepositoryOwner.login == "aRustyDev" and .baseRefName == "main" and [.files[].path] == ["Formula/o/okf.rb"]')
+          else
+            eligible=$(gh pr view "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --json state,labels \
+              --jq '.state == "OPEN" and any(.labels[]; .name == "pr-pull")')
+          fi
+          [[ "$eligible" == true ]]
       - name: Set up Homebrew
-        uses: Homebrew/actions/setup-homebrew@main
+        uses: Homebrew/actions/setup-homebrew@b5774e604ae5b43db5b6eb59a831cb604f1ce660
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up git
-        uses: Homebrew/actions/git-user-config@main
+        uses: Homebrew/actions/git-user-config@b5774e604ae5b43db5b6eb59a831cb604f1ce660
+
+      - name: Start from tap main
+        run: |
+          git -C "$GITHUB_WORKSPACE" fetch origin main
+          git -C "$GITHUB_WORKSPACE" switch -C main FETCH_HEAD
 
       - name: Pull bottles
         env:
           HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-        run: brew pr-pull --debug --tap="$GITHUB_REPOSITORY" "$PULL_REQUEST"
+        run: |
+          args=(--debug --tap="$GITHUB_REPOSITORY")
+          if [[ -n "$EXPECTED_HEAD" ]]; then args+=(--head-sha="$EXPECTED_HEAD"); fi
+          GITHUB_SHA="$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" \
+            brew pr-pull "${args[@]}" "$PULL_REQUEST"
 
       - name: Push commits
-        uses: Homebrew/actions/git-try-push@main
+        uses: Homebrew/actions/git-try-push@b5774e604ae5b43db5b6eb59a831cb604f1ce660
         with:
           branch: main
 
       - name: Delete branch
-        if: github.event.pull_request.head.repo.fork == false
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false
         env:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: git push --delete origin "$BRANCH"
