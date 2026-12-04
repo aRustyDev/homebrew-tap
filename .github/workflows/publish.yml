@@ -14,9 +14,8 @@ on:
         type: string
 
 concurrency:
-  group: tap-publication
+  group: tap-publication-${{ github.event.client_payload.number || github.event.pull_request.number || inputs.pull_request }}
   cancel-in-progress: false
-  queue: max
 
 jobs:
   pr-pull:
