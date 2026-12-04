@@ -10,6 +10,13 @@ class Okf < Formula
     skip "OKF releases update this formula through the release workflow"
   end
 
+  bottle do
+    root_url "https://github.com/aRustyDev/homebrew-tap/releases/download/okf-0.1.0"
+    sha256 cellar: :any, arm64_tahoe:  "f40878e91ba26613be630fdd926e2f49bc5261f61ec801840799164709fb34ad"
+    sha256 cellar: :any, sequoia:      "c0900e9fa960adfe2d2644fbee03f51ad0380f801b7249a84a9c06efdf406fce"
+    sha256 cellar: :any, x86_64_linux: "8a4334103114fb83464dfe794158a9866ad26e9ef6acdbf49eded6e2eb470e3f"
+  end
+
   on_macos do
     on_intel do
       resource "intel-binary" do
