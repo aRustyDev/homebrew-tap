@@ -2,26 +2,19 @@ class Okf < Formula
   desc "Open Knowledge Format CLI and graph engine"
   homepage "https://github.com/aRustyDev/okf"
   # BEGIN OKF RELEASE
-  url "https://github.com/aRustyDev/okf/releases/download/v0.1.0/okf-0.1.0.tar.gz"
-  sha256 "43569a6714672edf02cd758c040b00dc2d450158b6168894898872d680cbee32"
+  url "https://github.com/aRustyDev/okf/releases/download/v0.1.1/okf-0.1.1.tar.gz"
+  sha256 "e0d9656b1eab75ab15766c649654ebcc87cbbfe638d39b7cd52b25cf4c050c8d"
   license all_of: ["MIT", "Apache-2.0"]
 
   livecheck do
     skip "OKF releases update this formula through the release workflow"
   end
 
-  bottle do
-    root_url "https://github.com/aRustyDev/homebrew-tap/releases/download/okf-0.1.0"
-    sha256 cellar: :any, arm64_tahoe:  "f40878e91ba26613be630fdd926e2f49bc5261f61ec801840799164709fb34ad"
-    sha256 cellar: :any, sequoia:      "c0900e9fa960adfe2d2644fbee03f51ad0380f801b7249a84a9c06efdf406fce"
-    sha256 cellar: :any, x86_64_linux: "8a4334103114fb83464dfe794158a9866ad26e9ef6acdbf49eded6e2eb470e3f"
-  end
-
   on_macos do
     on_intel do
       resource "intel-binary" do
-        url "https://github.com/aRustyDev/okf/releases/download/v0.1.0/okf-0.1.0-macos-x86_64.tar.gz"
-        sha256 "008cbeef84d631c2b1241ddc5d09a1e4722846d5288e13921c5d047a764715a7"
+        url "https://github.com/aRustyDev/okf/releases/download/v0.1.1/okf-0.1.1-macos-x86_64.tar.gz"
+        sha256 "c900b7ad877b534aa5a2566710fb61a64d564d102d16d24003729ef4b4e2b226"
       end
     end
     on_arm do
@@ -49,8 +42,8 @@ class Okf < Formula
   def install
     if OS.mac? && Hardware::CPU.intel?
       resource("intel-binary").stage do
-        bin.install "bin/okf"
-        lib.install Dir["lib/*.dylib"]
+        libexec.install "bin", "lib"
+        bin.install_symlink libexec/"bin/okf"
         pkgshare.install "licenses"
       end
     else
