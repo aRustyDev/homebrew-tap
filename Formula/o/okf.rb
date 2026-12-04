@@ -2,26 +2,19 @@ class Okf < Formula
   desc "Open Knowledge Format CLI and graph engine"
   homepage "https://github.com/aRustyDev/okf"
   # BEGIN OKF RELEASE
-  url "https://github.com/aRustyDev/okf/releases/download/v0.1.1/okf-0.1.1.tar.gz"
-  sha256 "e0d9656b1eab75ab15766c649654ebcc87cbbfe638d39b7cd52b25cf4c050c8d"
+  url "https://github.com/aRustyDev/okf/releases/download/v0.1.2/okf-0.1.2.tar.gz"
+  sha256 "bdfe99e4b77cd9704728fb4385f8a63bad98224a92d2414623ac1149f1a49926"
   license all_of: ["MIT", "Apache-2.0"]
 
   livecheck do
     skip "OKF releases update this formula through the release workflow"
   end
 
-  bottle do
-    root_url "https://github.com/aRustyDev/homebrew-tap/releases/download/okf-0.1.1"
-    sha256 cellar: :any, arm64_tahoe:  "a5911f2e0e77b36755e62cdabf059fac87b2294615afbdb584bfaf633ffb111e"
-    sha256 cellar: :any, sequoia:      "66572731251513e0879465021a262a00cbace3cd9971c73cbd98c8fe57e48c75"
-    sha256 cellar: :any, x86_64_linux: "de71a2516b08f994a7474b6dff98a7b1f488ab5037c33e869bc4220ffa3e62df"
-  end
-
   on_macos do
     on_intel do
       resource "intel-binary" do
-        url "https://github.com/aRustyDev/okf/releases/download/v0.1.1/okf-0.1.1-macos-x86_64.tar.gz"
-        sha256 "c900b7ad877b534aa5a2566710fb61a64d564d102d16d24003729ef4b4e2b226"
+        url "https://github.com/aRustyDev/okf/releases/download/v0.1.2/okf-0.1.2-macos-x86_64.tar.gz"
+        sha256 "b30117dc55f60ae22aef429d785d9fca908c9029a8e247b203ea4d360f868639"
       end
     end
     on_arm do
